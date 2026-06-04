@@ -1,0 +1,1390 @@
+﻿<!DOCTYPE html>
+<html lang="lo" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ລະບົບຕິດຕາມເຄືອຂ່າຍ Call Center 101 - NOC</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for real-time network graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Font: Noto Sans Lao -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans Lao', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            900: '#0c4a6e',
+                        },
+                        nocDark: '#0b1329',
+                        nocCard: '#1c2541'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Noto Sans Lao', sans-serif;
+        }
+        /* Custom scrollbar for terminal/logs */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        /* Pulse Animation for Live Nodes */
+        @keyframes status-pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.1); }
+        }
+        .pulse-green {
+            animation: status-pulse 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col overflow-x-hidden font-sans">
+
+<div class="flex h-screen overflow-hidden">
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between z-20 shrink-0">
+        <div>
+            <!-- Brand / Logo -->
+            <div class="p-6 border-b border-slate-800 flex items-center space-x-3">
+                <div class="bg-blue-600 text-white p-2.5 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/30">
+                    <i class="fa-solid fa-headset text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-wide bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">CC-101 NOC</h1>
+                    <p class="text-[10px] text-slate-500 font-bold uppercase">ຕິດຕາມລະບົບເຄືອຂ່າຍ</p>
+                </div>
+            </div>
+
+            <!-- Menu Navigation -->
+            <nav class="p-4 space-y-1">
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition duration-150 text-left bg-blue-600 text-white shadow-lg shadow-blue-600/10">
+                    <i class="fa-solid fa-chart-line text-lg w-6 text-center"></i>
+                    <span class="font-medium text-sm">ແຜງຄວບຄຸມລວມ</span>
+                </button>
+                <button onclick="switchTab('topology')" id="tab-topology" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition duration-150 text-left text-slate-400 hover:bg-slate-800 hover:text-slate-100">
+                    <i class="fa-solid fa-network-wired text-lg w-6 text-center"></i>
+                    <span class="font-medium text-sm">ຜັງເຄືອຂ່າຍ (Topology)</span>
+                </button>
+                <button onclick="switchTab('devices')" id="tab-devices" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition duration-150 text-left text-slate-400 hover:bg-slate-800 hover:text-slate-100">
+                    <i class="fa-solid fa-server text-lg w-6 text-center"></i>
+                    <span class="font-medium text-sm">ລາຍການອຸປະກອນ</span>
+                </button>
+                <button onclick="switchTab('voip')" id="tab-voip" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition duration-150 text-left text-slate-400 hover:bg-slate-800 hover:text-slate-100">
+                    <i class="fa-solid fa-phone-volume text-lg w-6 text-center"></i>
+                    <span class="font-medium text-sm">ຕິດຕາມ VoIP & SIP</span>
+                </button>
+                <button onclick="switchTab('tools')" id="tab-tools" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition duration-150 text-left text-slate-400 hover:bg-slate-800 hover:text-slate-100">
+                    <i class="fa-solid fa-terminal text-lg w-6 text-center"></i>
+                    <span class="font-medium text-sm">ເຄື່ອງມືທົດສອບ (Ping)</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Sidebar Footer Status -->
+        <div class="p-4 border-t border-slate-800">
+            <div class="bg-slate-850 p-3 rounded-xl border border-slate-800/80">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs text-slate-400">ລະບົບຫຼັກ (Core Engine)</span>
+                    <span class="flex h-2 w-2 relative">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                </div>
+                <div class="text-xs text-slate-300 flex items-center space-x-1.5">
+                    <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+                    <span>ເຮັດວຽກປົກກະຕິ (100%)</span>
+                </div>
+                <div class="mt-2 pt-2 border-t border-slate-800 flex justify-between text-[10px] text-slate-500">
+                    <span>V. 1.2.0</span>
+                    <button onclick="playTestAlert()" class="hover:text-blue-400 flex items-center gap-1"><i class="fa-solid fa-volume-high"></i> ທົດສອບສຽງ</button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Dynamic Container -->
+    <main class="flex-1 flex flex-col min-w-0 bg-slate-950 overflow-y-auto">
+        <!-- Top Navbar -->
+        <header class="h-16 bg-slate-900/60 backdrop-blur-md border-b border-slate-800/80 px-8 flex items-center justify-between shrink-0 sticky top-0 z-10">
+            <div class="flex items-center space-x-4">
+                <span class="text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                    Call Center Network LIVE
+                </span>
+                <span class="text-slate-400 text-sm hidden md:inline">| &nbsp; ສາຍດ່ວນ 101 ລະບົບໂທລະສັບເຄືອຂ່າຍ</span>
+            </div>
+
+            <!-- Header Controls & Time -->
+            <div class="flex items-center space-x-4">
+                <!-- Clock / Date -->
+                <div class="text-right hidden sm:block">
+                    <p class="text-xs text-slate-400 font-medium" id="current-date">ວັນທີ --/--/----</p>
+                    <p class="text-sm font-bold text-slate-100" id="current-time">00:00:00</p>
+                </div>
+                <!-- Alert Alarm Toggle -->
+                <button onclick="toggleSoundMute()" id="sound-btn" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 transition" title="ເປີດ/ປິດ ສຽງແຈ້ງເຕືອນ">
+                    <i id="sound-icon" class="fa-solid fa-bell"></i>
+                </button>
+                <!-- Avatar Profile -->
+                <div class="flex items-center space-x-2 border-l border-slate-800 pl-4">
+                    <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-md">
+                        NOC
+                    </div>
+                    <span class="text-sm font-semibold text-slate-300 hidden md:block">ຜູ້ດູແລ 101</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- VIEW: DASHBOARD -->
+        <div id="view-dashboard" class="p-8 space-y-6 tab-content">
+            <!-- Top Alert Banner (if any) -->
+            <div id="alarm-banner" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 flex items-center justify-between animate-pulse">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2 bg-rose-500 text-white rounded-lg">
+                        <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-rose-400">ພົບອຸປະກອນຫຼຸດການເຊື່ອມຕໍ່ (Offline)!</h4>
+                        <p class="text-xs text-rose-300/80">ກວດພົບ IP Phone ຂອງ Agent ກຸ່ມທີ 2 (IP: 192.168.101.103) ຂາດການເຊື່ອມຕໍ່ກັບ Core Switch.</p>
+                    </div>
+                </div>
+                <button onclick="acknowledgeAlarm()" class="bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+                    ຮັບຊາບ ແລະ ປິດສຽງ
+                </button>
+            </div>
+
+            <!-- Grid Key Metrics KPIs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Card 1: Network Status -->
+                <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-6 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-slate-400 text-xs font-semibold uppercase tracking-wider">ສະຖານະເຄືອຂ່າຍ</p>
+                            <h3 class="text-3xl font-extrabold text-slate-100 mt-2" id="kpi-online-ratio">11/12</h3>
+                            <p class="text-xs text-slate-400 mt-1">ອຸປະກອນຫຼັກເຮັດວຽກປົກກະຕິ</p>
+                        </div>
+                        <div class="p-3 bg-indigo-500/10 text-indigo-400 rounded-xl">
+                            <i class="fa-solid fa-network-wired text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 bg-slate-850 h-1.5 w-full rounded-full overflow-hidden">
+                        <div id="kpi-online-bar" class="bg-indigo-500 h-full rounded-full transition-all duration-500" style="width: 91.6%"></div>
+                    </div>
+                </div>
+
+                <!-- Card 2: VoIP Quality (MOS) -->
+                <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-6 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-slate-400 text-xs font-semibold uppercase tracking-wider">ຄຸນນະພາບສຽງ VoIP (MOS)</p>
+                            <h3 class="text-3xl font-extrabold text-emerald-400 mt-2">4.5 <span class="text-xs text-slate-400 font-normal">/5.0</span></h3>
+                            <p class="text-xs text-emerald-400 mt-1 flex items-center gap-1">
+                                <i class="fa-solid fa-chevron-up"></i> ສຽງແຈ້ງຄົມຊັດ (Excellent)
+                            </p>
+                        </div>
+                        <div class="p-3 bg-emerald-500/10 text-emerald-400 rounded-xl">
+                            <i class="fa-solid fa-microphone-lines text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 bg-slate-850 h-1.5 w-full rounded-full overflow-hidden">
+                        <div class="bg-emerald-500 h-full rounded-full" style="width: 90%"></div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Active VoIP Calls -->
+                <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-6 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-slate-400 text-xs font-semibold uppercase tracking-wider">ສາຍທີ່ກຳລັງໂທ (Active Calls)</p>
+                            <h3 class="text-3xl font-extrabold text-sky-400 mt-2" id="kpi-active-calls">34 <span class="text-xs text-slate-400 font-normal">/ 101 Ch.</span></h3>
+                            <p class="text-xs text-slate-400 mt-1">ກຳລັງເຮັດວຽກ 33% ຂອງຄູ່ສາຍ</p>
+                        </div>
+                        <div class="p-3 bg-sky-500/10 text-sky-400 rounded-xl">
+                            <i class="fa-solid fa-phone-flip text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 bg-slate-850 h-1.5 w-full rounded-full overflow-hidden">
+                        <div id="kpi-calls-bar" class="bg-sky-500 h-full rounded-full transition-all duration-500" style="width: 33%"></div>
+                    </div>
+                </div>
+
+                <!-- Card 4: Network Latency -->
+                <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-6 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-slate-400 text-xs font-semibold uppercase tracking-wider">ຄວາມໜ່ວງ (Latency / Jitter)</p>
+                            <h3 class="text-3xl font-extrabold text-indigo-400 mt-2" id="kpi-latency">4 ms <span class="text-xs text-slate-400 font-normal">/ 1.2ms</span></h3>
+                            <p class="text-xs text-slate-400 mt-1">Packet Loss: <span class="text-emerald-400 font-semibold" id="kpi-packetloss">0.02%</span></p>
+                        </div>
+                        <div class="p-3 bg-indigo-500/10 text-indigo-400 rounded-xl">
+                            <i class="fa-solid fa-gauge-high text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 bg-slate-850 h-1.5 w-full rounded-full overflow-hidden">
+                        <div class="bg-indigo-500 h-full rounded-full" style="width: 95%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Graphs & Active Systems -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Graph Card 1 (Bandwidth Usage & Trunk Sessions) -->
+                <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-6 lg:col-span-2 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-100">ສະຖິຕິການນຳໃຊ້ເຄືອຂ່າຍ 24 ຊົ່ວໂມງ</h3>
+                            <p class="text-xs text-slate-400">ປະລິມານການຊົມໃຊ້ Bandwidth (Mbps)</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <span class="text-[11px] bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-md font-semibold flex items-center gap-1">
+                                <span class="h-1.5 w-1.5 rounded-full bg-blue-500"></span> Download
+                            </span>
+                            <span class="text-[11px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded-md font-semibold flex items-center gap-1">
+                                <span class="h-1.5 w-1.5 rounded-full bg-indigo-500"></span> Upload
+                            </span>
+                        </div>
+                    </div>
+                    <div class="h-64 relative">
+                        <canvas id="bandwidthChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- SIP Lines & Gateways Status (Realtime Grid) -->
+                <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-6 flex flex-col">
+                    <div class="mb-4">
+                        <h3 class="text-base font-bold text-slate-100">ສະຖານະ SIP Trunk (101 Hotline)</h3>
+                        <p class="text-xs text-slate-400">ລະບົບເຊື່ອມຕໍ່ກັບ ISP (Lao Telecom / LTC)</p>
+                    </div>
+
+                    <div class="space-y-3.5 flex-1 overflow-y-auto custom-scrollbar pr-1">
+                        <!-- Line 1 -->
+                        <div class="flex items-center justify-between p-3 bg-slate-850 rounded-xl border border-slate-800/60">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center font-bold text-xs">
+                                    01
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-semibold text-slate-200">SIP Trunk - Master (Primary)</h4>
+                                    <p class="text-[10px] text-slate-400">sip.laotel.com (Hotline 101)</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-bold">
+                                ACTIVE
+                            </span>
+                        </div>
+                        <!-- Line 2 Backup -->
+                        <div class="flex items-center justify-between p-3 bg-slate-850 rounded-xl border border-slate-800/60">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center font-bold text-xs">
+                                    02
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-semibold text-slate-200">SIP Trunk - Backup (Secondary)</h4>
+                                    <p class="text-[10px] text-slate-400">sip2.laotel.com</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-bold">
+                                STANDBY
+                            </span>
+                        </div>
+                        <!-- Trunk Channel Availability -->
+                        <div class="pt-2 border-t border-slate-800 space-y-2">
+                            <div class="flex justify-between text-xs text-slate-400">
+                                <span>ຊ່ອງສັນຍານທີ່ພ້ອມໃຊ້ (Trunk Capacity)</span>
+                                <span class="font-bold text-slate-200">101/101 Channels</span>
+                            </div>
+                            <div class="w-full bg-slate-850 h-2 rounded-full overflow-hidden">
+                                <div class="bg-indigo-500 h-full rounded-full" style="width: 100%"></div>
+                            </div>
+                        </div>
+
+                        <!-- IP PBX Server Load -->
+                        <div class="pt-2 border-t border-slate-800 space-y-2">
+                            <div class="flex justify-between text-xs text-slate-400">
+                                <span>IP PBX Server Load (Asterisk Server)</span>
+                                <span class="font-bold text-slate-200" id="pbx-load">24% CPU</span>
+                            </div>
+                            <div class="w-full bg-slate-850 h-2 rounded-full overflow-hidden">
+                                <div id="pbx-load-bar" class="bg-sky-500 h-full rounded-full transition-all duration-500" style="width: 24%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Network Logs Section -->
+            <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-100">ລາຍການເຄື່ອນໄຫວຫຼ້າສຸດຂອງລະບົບ</h3>
+                        <p class="text-xs text-slate-400">ເຫດການທີ່ເກີດຂຶ້ນພາຍໃນລະບົບເຄືອຂ່າຍ</p>
+                    </div>
+                    <button onclick="clearRecentLogs()" class="text-xs text-slate-400 hover:text-rose-400 font-semibold flex items-center gap-1 transition text-rose-500">
+                        <i class="fa-solid fa-trash-can"></i> ລຶບລາຍການ
+                    </button>
+                </div>
+                <!-- Dynamic Logs Stream -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-400">
+                        <thead class="bg-slate-850 text-slate-200 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                            <tr>
+                                <th class="p-3 rounded-l-lg">ເວລາເກີດເຫດ</th>
+                                <th class="p-3">ລະດັບຄວາມຮຸນແຮງ</th>
+                                <th class="p-3">ອຸປະກອນ</th>
+                                <th class="p-3">ທີ່ຢູ່ IP Address</th>
+                                <th class="p-3 rounded-r-lg">ລາຍລະອຽດເຫດການ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-logs-table" class="divide-y divide-slate-850">
+                            <!-- Dynamic populated row -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: TOPOLOGY -->
+        <div id="view-topology" class="p-8 space-y-6 tab-content hidden">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-100">ຜັງໂຄງສ້າງລະບົບເຄືອຂ່າຍ Call Center 101</h2>
+                    <p class="text-xs text-slate-400">ສະແດງການເຊື່ອມຕໍ່ລະຫວ່າງ Firewall, Core Switch, IP PBX, ແລະ ເຄື່ອງ IP Phone ຂອງ Agent</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-400 font-medium">ຄຳອະທິບາຍສະຖານະ:</span>
+                    <span class="flex items-center gap-1.5 text-[11px] bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded-md border border-emerald-500/20">
+                        <span class="h-2 w-2 rounded-full bg-emerald-500"></span> Online
+                    </span>
+                    <span class="flex items-center gap-1.5 text-[11px] bg-rose-500/10 text-rose-400 px-2 py-1 rounded-md border border-rose-500/20">
+                        <span class="h-2 w-2 rounded-full bg-rose-500 animate-pulse"></span> Offline
+                    </span>
+                </div>
+            </div>
+
+            <!-- Topology Graphic Board (SVG Canvas style) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 relative flex flex-col items-center justify-center min-h-[480px]">
+                <!-- Topology Interactive View (HTML/CSS Nodes representation for responsiveness) -->
+                <div class="w-full max-w-4xl space-y-12 py-8 relative">
+                    <!-- Layer 1: Edge (Internet / ISP) -->
+                    <div class="flex justify-center">
+                        <div class="flex flex-col items-center group cursor-pointer" onclick="showNodeDetails('edge')">
+                            <div class="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center text-2xl group-hover:bg-indigo-500/20 transition-all shadow-md">
+                                <i class="fa-solid fa-cloud"></i>
+                            </div>
+                            <span class="text-[10px] font-bold mt-2 text-indigo-400">Internet (ISP Line)</span>
+                            <span class="text-[10px] text-slate-500">Lao Telecom (101 Hotline)</span>
+                        </div>
+                    </div>
+
+                    <!-- Cable Line helper SVGs -->
+                    <div class="absolute inset-0 pointer-events-none opacity-20">
+                        <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Draw paths from Node to Node dynamically -->
+                            <line x1="50%" y1="12%" x2="50%" y2="28%" stroke="white" stroke-width="2" stroke-dasharray="4" />
+                            <line x1="50%" y1="36%" x2="50%" y2="48%" stroke="white" stroke-width="2" />
+                            <!-- Core switch to PBX -->
+                            <line x1="50%" y1="56%" x2="25%" y2="68%" stroke="white" stroke-width="2" />
+                            <!-- Core switch to Agent Switch -->
+                            <line x1="50%" y1="56%" x2="75%" y2="68%" stroke="white" stroke-width="2" />
+                        </svg>
+                    </div>
+
+                    <!-- Layer 2: Firewall -->
+                    <div class="flex justify-center">
+                        <div class="flex flex-col items-center group cursor-pointer" onclick="showNodeDetails('firewall')">
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-2xl group-hover:bg-emerald-500/20 transition-all relative">
+                                <i class="fa-solid fa-shield-halved"></i>
+                                <span class="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+                                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                                </span>
+                            </div>
+                            <span class="text-[10px] font-bold mt-2 text-slate-300">UTM Firewall (CC-Forti)</span>
+                            <span class="text-[10px] text-slate-500">192.168.101.1</span>
+                        </div>
+                    </div>
+
+                    <!-- Layer 3: Core Switch -->
+                    <div class="flex justify-center">
+                        <div class="flex flex-col items-center group cursor-pointer" onclick="showNodeDetails('core')">
+                            <div class="w-16 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-2xl group-hover:bg-emerald-500/20 transition-all relative">
+                                <i class="fa-solid fa-network-wired"></i>
+                                <span class="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+                                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                                </span>
+                            </div>
+                            <span class="text-[10px] font-bold mt-2 text-slate-300">Core Switch (CISCO L3)</span>
+                            <span class="text-[10px] text-slate-500">192.168.101.2</span>
+                        </div>
+                    </div>
+
+                    <!-- Layer 4: PBX & Agent Groups -->
+                    <div class="grid grid-cols-2 gap-12">
+                        <!-- Left Side: Asterisk / VoIP PBX -->
+                        <div class="flex flex-col items-end pr-8 border-r border-slate-800">
+                            <div class="flex flex-col items-center group cursor-pointer" onclick="showNodeDetails('pbx')">
+                                <div class="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-2xl group-hover:bg-emerald-500/20 transition-all relative">
+                                    <i class="fa-solid fa-server"></i>
+                                    <span class="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+                                        <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                                    </span>
+                                </div>
+                                <span class="text-[10px] font-bold mt-2 text-slate-300">Asterisk PBX Server</span>
+                                <span class="text-[10px] text-slate-500">192.168.101.10</span>
+                            </div>
+                        </div>
+
+                        <!-- Right Side: IP Phone Switch & Agents -->
+                        <div class="flex flex-col items-start pl-8">
+                            <div class="flex flex-col items-center group cursor-pointer" onclick="showNodeDetails('agentswitch')">
+                                <div class="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-2xl group-hover:bg-emerald-500/20 transition-all relative">
+                                    <i class="fa-solid fa-folder-tree"></i>
+                                    <span class="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+                                        <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                                    </span>
+                                </div>
+                                <span class="text-[10px] font-bold mt-2 text-slate-300">Switch PoE Agent Group</span>
+                                <span class="text-[10px] text-slate-500">192.168.101.20</span>
+                            </div>
+
+                            <!-- Tiny Agent Phones representation connected under switch PoE -->
+                            <div class="flex gap-4 mt-6">
+                                <div class="flex flex-col items-center group cursor-pointer" onclick="showNodeDetails('agent1')">
+                                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-xs group-hover:bg-emerald-500/20 transition-all relative">
+                                        <i class="fa-solid fa-headset"></i>
+                                    </div>
+                                    <span class="text-[8px] mt-1 text-slate-400">Agent 01</span>
+                                </div>
+                                <div class="flex flex-col items-center group cursor-pointer" onclick="showNodeDetails('agent2')">
+                                    <div class="w-8 h-8 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center text-xs group-hover:bg-rose-500/20 transition-all relative">
+                                        <i class="fa-solid fa-headset"></i>
+                                        <span class="absolute -top-0.5 -right-0.5 flex h-2 w-2">
+                                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                                            <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                                        </span>
+                                    </div>
+                                    <span class="text-[8px] mt-1 text-slate-400">Agent 02 (ALARM)</span>
+                                </div>
+                                <div class="flex flex-col items-center group cursor-pointer" onclick="showNodeDetails('agent3')">
+                                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-xs group-hover:bg-emerald-500/20 transition-all relative">
+                                        <i class="fa-solid fa-headset"></i>
+                                    </div>
+                                    <span class="text-[8px] mt-1 text-slate-400">Agent 03</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Floating Sidebar node panel detail on click -->
+                <div id="topo-detail-box" class="absolute bottom-6 right-6 w-72 bg-slate-850 border border-slate-700/80 rounded-xl p-4 hidden shadow-xl backdrop-blur">
+                    <div class="flex justify-between items-start border-b border-slate-700 pb-2 mb-3">
+                        <h4 class="font-bold text-sm text-slate-200 flex items-center gap-1.5" id="topo-title">
+                            <i class="fa-solid fa-microchip text-blue-400"></i> Server Detalis
+                        </h4>
+                        <button onclick="closeTopoDetail()" class="text-slate-400 hover:text-slate-200 text-xs">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="space-y-2 text-xs" id="topo-content">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: DEVICES INVENTORY -->
+        <div id="view-devices" class="p-8 space-y-6 tab-content hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-100">ລາຍການອຸປະກອນທັງໝົດໃນລະບົບ</h2>
+                    <p class="text-xs text-slate-400">ເກັບກຳ ແລະ ຄຸ້ມຄອງຂໍ້ມູນອຸປະກອນເຄືອຂ່າຍ ແລະ IP Phone ທັງໝົດຂອງ Call Center 101</p>
+                </div>
+                <!-- Action Buttons -->
+                <div class="flex space-x-2">
+                    <button onclick="openAddDeviceModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-lg shadow-indigo-600/15">
+                        <i class="fa-solid fa-circle-plus"></i> ເພີ່ມອຸປະກອນ
+                    </button>
+                    <button onclick="exportDeviceConfig()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-download"></i> ສົ່ງອອກ Config
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filter and Search -->
+            <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-4 flex flex-col md:flex-row items-center gap-4">
+                <div class="relative w-full md:w-96">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                    </span>
+                    <input type="text" id="device-search-input" onkeyup="searchDevices()" placeholder="ຄົ້ນຫາອຸປະກອນດ້ວຍ ຊື່, IP, ຫຼື MAC..." class="w-full bg-slate-850 border border-slate-800/80 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition">
+                </div>
+                <!-- Category Filter Buttons -->
+                <div class="flex flex-wrap gap-1.5 w-full md:w-auto">
+                    <button onclick="filterDevices('ALL')" id="filter-all" class="bg-indigo-600 text-white text-[11px] px-3.5 py-1.5 rounded-lg font-semibold transition">
+                        ທັງໝົດ
+                    </button>
+                    <button onclick="filterDevices('SERVER')" id="filter-server" class="bg-slate-800 hover:bg-slate-700 text-slate-400 text-[11px] px-3.5 py-1.5 rounded-lg font-semibold transition">
+                        ເຊີເວີ (Servers)
+                    </button>
+                    <button onclick="filterDevices('SWITCH')" id="filter-switch" class="bg-slate-800 hover:bg-slate-700 text-slate-400 text-[11px] px-3.5 py-1.5 rounded-lg font-semibold transition">
+                        ສະວິດ (Switches)
+                    </button>
+                    <button onclick="filterDevices('IPPHONE')" id="filter-ipphone" class="bg-slate-800 hover:bg-slate-700 text-slate-400 text-[11px] px-3.5 py-1.5 rounded-lg font-semibold transition">
+                        ໂທລະສັບ (IP Phones)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Responsive Device Inventory Table -->
+            <div class="bg-slate-900 border border-slate-800/80 rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-400">
+                        <thead class="bg-slate-850 text-slate-200 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                            <tr>
+                                <th class="p-4">ຊື່ອຸປະກອນ</th>
+                                <th class="p-4">ປະເພດອຸປະກອນ</th>
+                                <th class="p-4">IP Address</th>
+                                <th class="p-4">MAC Address</th>
+                                <th class="p-4">ສະຖານະ</th>
+                                <th class="p-4 text-center">ຄວາມໜ່ວງ (Ping)</th>
+                                <th class="p-4 text-right">ຈັດການ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="device-table-body" class="divide-y divide-slate-850">
+                            <!-- Populated dynamically by script -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: VOIP & SIP MONITORING -->
+        <div id="view-voip" class="p-8 space-y-6 tab-content hidden">
+            <div>
+                <h2 class="text-xl font-bold text-slate-100">ລະບົບຕິດຕາມ VoIP Call Center 101 (Hotline 101)</h2>
+                <p class="text-xs text-slate-400">ຕິດຕາມຄຸນນະພາບສາຍ, ບັນທຶກ Session Sip Trunk ແລະ ແຈ້ງເຕືອນສຽງສາຍຫຼຸດ</p>
+            </div>
+
+            <!-- Specific VoIP Metrics Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- VoIP Quality Tracker -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                    <h3 class="text-sm font-bold text-slate-200 mb-4">SIP Trunk Registration Status</h3>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center bg-slate-850 p-3 rounded-xl border border-slate-800">
+                            <span class="text-xs text-slate-300">SIP Protocol</span>
+                            <span class="text-xs font-bold text-indigo-400">UDP / port 5060</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-slate-850 p-3 rounded-xl border border-slate-800">
+                            <span class="text-xs text-slate-300">Codec ຫຼັກ</span>
+                            <span class="text-xs font-bold text-emerald-400">G.711a (PCMA)</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-slate-850 p-3 rounded-xl border border-slate-800">
+                            <span class="text-xs text-slate-300">ຄຸນນະພາບສຽງ QoS</span>
+                            <span class="text-xs font-bold text-sky-400">Differentiated Services (DSCP EF)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Call Quality Indicator -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                    <h3 class="text-sm font-bold text-slate-200 mb-4">ຄ່າຄວາມສ່ຽງ (Voice Quality Constraints)</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-slate-400">Jitter (ມາດຕະຖານ &lt; 30ms)</span>
+                                <span class="font-semibold text-slate-200" id="voip-jitter">1.5 ms</span>
+                            </div>
+                            <div class="w-full bg-slate-850 h-1.5 rounded-full overflow-hidden">
+                                <div class="bg-emerald-500 h-full rounded-full" style="width: 5%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-slate-400">Packet Loss (ມາດຕະຖານ &lt; 1%)</span>
+                                <span class="font-semibold text-slate-200" id="voip-packetloss">0.01 %</span>
+                            </div>
+                            <div class="w-full bg-slate-850 h-1.5 rounded-full overflow-hidden">
+                                <div class="bg-emerald-500 h-full rounded-full" style="width: 1%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-slate-400">Mean Opinion Score (MOS)</span>
+                                <span class="font-semibold text-emerald-400">4.5 (ຄົມຊັດສູງ)</span>
+                            </div>
+                            <div class="w-full bg-slate-850 h-1.5 rounded-full overflow-hidden">
+                                <div class="bg-emerald-500 h-full rounded-full" style="width: 90%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Sessions Monitor -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                    <h3 class="text-sm font-bold text-slate-200 mb-4">SIP Session Status</h3>
+                    <div class="flex flex-col items-center justify-center h-32 space-y-2">
+                        <p class="text-4xl font-extrabold text-indigo-400" id="voip-session-count">34</p>
+                        <p class="text-xs text-slate-400">ສາຍທີ່ກຳລັງລົມກັບລູກຄ້າໃນຂະນະນີ້</p>
+                        <span class="inline-block px-2 py-0.5 text-[10px] bg-sky-500/10 text-sky-400 border border-sky-500/20 rounded-full font-bold">
+                            REAL-TIME CHANNELS
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agent IP Phones Detailed Monitor Status -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                <h3 class="text-base font-bold text-slate-100 mb-4">ສະຖານະ IP Phone ຂອງ Agent</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4" id="agent-phones-container">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: NETWORK TOOLS (PING TESTER) -->
+        <div id="view-tools" class="p-8 space-y-6 tab-content hidden">
+            <div>
+                <h2 class="text-xl font-bold text-slate-100">Live Network Diagnosis Tools</h2>
+                <p class="text-xs text-slate-400">ເຄື່ອງມືກວດກາ ແລະ ກວດສອບອຸປະກອນເຄືອຂ່າຍແບບສົດໆ (Ping / Traceroute / Reboot)</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Ping Controls Form -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-200 mb-4">ທົດສອບ Ping ຫາອຸປະກອນ</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-2">ເລືອກອຸປະກອນ ຫຼື ໃສ່ IP Address</label>
+                                <select id="tool-device-select" class="w-full bg-slate-850 border border-slate-800/80 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                                    <option value="192.168.101.1">Firewall Gateway (192.168.101.1)</option>
+                                    <option value="192.168.101.2">Core Switch CISCO (192.168.101.2)</option>
+                                    <option value="192.168.101.10">Asterisk PBX Server (192.168.101.10)</option>
+                                    <option value="192.168.101.101">Agent IP Phone 01 (192.168.101.101)</option>
+                                    <option value="192.168.101.103">Agent IP Phone 03 (192.168.101.103)</option>
+                                    <option value="8.8.8.8">Public DNS Google (8.8.8.8)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-2">ຈຳນວນ Packet (Count)</label>
+                                <input type="number" id="tool-ping-count" value="4" min="1" max="10" class="w-full bg-slate-850 border border-slate-800/80 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-6">
+                        <button onclick="startPingTest()" id="ping-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/15">
+                            <i class="fa-solid fa-play"></i> ເລີ່ມທົດສອບ Ping
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Diagnosis Console Output -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 lg:col-span-2 flex flex-col h-[340px]">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-slate-200">Terminal Console Output</h3>
+                        <div class="flex space-x-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        </div>
+                    </div>
+                    <div class="flex-1 bg-slate-950 rounded-xl p-4 font-mono text-[11px] text-emerald-400 overflow-y-auto custom-scrollbar" id="console-output">
+                        Welcome to CC-101 NOC Diagnostic Terminal...<br>
+                        Ready to process net-tools commands.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- MODAL: ADD NEW DEVICE -->
+<div id="add-device-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 hidden transition-all duration-300">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl overflow-hidden shadow-2xl">
+        <div class="p-6 border-b border-slate-800 flex justify-between items-center">
+            <h3 class="font-bold text-slate-200 flex items-center gap-2 text-base">
+                <i class="fa-solid fa-circle-plus text-indigo-500"></i> ເພີ່ມອຸປະກອນໃຫມ່ເຂົ້າລະບົບ
+            </h3>
+            <button onclick="closeAddDeviceModal()" class="text-slate-400 hover:text-slate-100 transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form id="add-device-form" onsubmit="submitAddDevice(event)" class="p-6 space-y-4">
+            <div>
+                <label class="block text-xs text-slate-400 mb-2">ຊື່ອຸປະກອນ</label>
+                <input type="text" id="new-dev-name" required placeholder="ຕົວຢ່າງ: IP Phone Agent 10" class="w-full bg-slate-850 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-2">ປະເພດອຸປະກອນ</label>
+                    <select id="new-dev-type" class="w-full bg-slate-850 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                        <option value="IPPHONE">IP PHONE</option>
+                        <option value="SERVER">SERVER</option>
+                        <option value="SWITCH">SWITCH</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-2">ສະຖານະເລີ່ມຕົ້ນ</label>
+                    <select id="new-dev-status" class="w-full bg-slate-850 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                        <option value="ONLINE">ONLINE</option>
+                        <option value="OFFLINE">OFFLINE</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-2">IP Address</label>
+                <input type="text" id="new-dev-ip" required placeholder="ຕົວຢ່າງ: 192.168.101.110" class="w-full bg-slate-850 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-2">MAC Address</label>
+                <input type="text" id="new-dev-mac" required placeholder="ຕົວຢ່າງ: AA:BB:CC:DD:EE:01" class="w-full bg-slate-850 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+            </div>
+            <div class="pt-4 flex justify-end space-x-2 border-t border-slate-800">
+                <button type="button" onclick="closeAddDeviceModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-800 transition">ຍົກເລີກ</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-600/15 transition">ບັນທຶກ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // --- Application State ---
+    let devices = [
+        { id: '1', name: 'Gateway Firewall (CC-Forti)', type: 'SERVER', ip: '192.168.101.1', mac: 'BC:FE:D9:88:21:01', status: 'ONLINE', latency: 1, lastActive: 'Now' },
+        { id: '2', name: 'CISCO L3 Core Switch', type: 'SWITCH', ip: '192.168.101.2', mac: 'C4:72:95:B1:01:42', status: 'ONLINE', latency: 2, lastActive: 'Now' },
+        { id: '3', name: 'Asterisk PBX PBX Server', type: 'SERVER', ip: '192.168.101.10', mac: 'F2:88:CC:11:42:0A', status: 'ONLINE', latency: 4, lastActive: 'Now' },
+        { id: '4', name: 'PoE Switch Group Agent', type: 'SWITCH', ip: '192.168.101.20', mac: '11:22:33:44:55:00', status: 'ONLINE', latency: 3, lastActive: 'Now' },
+        { id: '5', name: 'IP Phone Agent 01 (Lao Phone)', type: 'IPPHONE', ip: '192.168.101.101', mac: '00:15:65:C2:AB:F1', status: 'ONLINE', latency: 12, lastActive: 'Now' },
+        { id: '6', name: 'IP Phone Agent 02 (Emergency)', type: 'IPPHONE', ip: '192.168.101.102', mac: '00:15:65:E8:BC:23', status: 'ONLINE', latency: 15, lastActive: 'Now' },
+        { id: '7', name: 'IP Phone Agent 03 (Supervisor)', type: 'IPPHONE', ip: '192.168.101.103', mac: '00:15:65:A1:7F:DD', status: 'OFFLINE', latency: 999, lastActive: '1 hr ago' },
+        { id: '8', name: 'IP Phone Agent 04', type: 'IPPHONE', ip: '192.168.101.104', mac: '00:15:65:D2:FF:A2', status: 'ONLINE', latency: 14, lastActive: 'Now' },
+        { id: '9', name: 'IP Phone Agent 05', type: 'IPPHONE', ip: '192.168.101.105', mac: '00:15:65:B2:FF:A3', status: 'ONLINE', latency: 16, lastActive: 'Now' },
+        { id: '10', name: 'Public DNS (Google)', type: 'SERVER', ip: '8.8.8.8', mac: '00:00:00:00:00:00', status: 'ONLINE', latency: 28, lastActive: 'Now' }
+    ];
+
+    let systemLogs = [
+        { time: '14:20:15', severity: 'WARNING', device: 'Core Switch', ip: '192.168.101.2', msg: 'Bandwidth spiking above 85% on Port 24 (Uplink)' },
+        { time: '14:15:02', severity: 'CRITICAL', device: 'IP Phone Agent 03', ip: '192.168.101.103', msg: 'Device disconnected (No Ping Response)' },
+        { time: '13:40:00', severity: 'INFO', device: 'SIP Trunk Master', ip: 'sip.laotel.com', msg: 'SIP Registration refreshed successfully (TTL=3600)' },
+        { time: '13:00:12', severity: 'INFO', device: 'Asterisk PBX', ip: '192.168.101.10', msg: 'Database backup completed securely.' }
+    ];
+
+    let audioContext = null;
+    let isMuted = false;
+    let alarmInterval = null;
+    let bandwidthChartInstance = null;
+    let currentFilter = 'ALL';
+
+    // --- Sound Generation with Web Audio (Safe, No external URLs) ---
+    function initAudio() {
+        if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+
+    function playBeep(frequency = 880, duration = 0.15) {
+        if (isMuted) return;
+        try {
+            initAudio();
+            let osc = audioContext.createOscillator();
+            let gain = audioContext.createGain();
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            
+            gain.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            osc.start();
+            osc.stop(audioContext.currentTime + duration);
+        } catch (e) {
+            console.error('Audio Playback failed:', e);
+        }
+    }
+
+    function playTestAlert() {
+        playBeep(440, 0.2);
+        setTimeout(() => playBeep(880, 0.2), 150);
+    }
+
+    function toggleSoundMute() {
+        isMuted = !isMuted;
+        const icon = document.getElementById('sound-icon');
+        const btn = document.getElementById('sound-btn');
+        if (isMuted) {
+            icon.className = 'fa-solid fa-bell-slash text-rose-400';
+            btn.classList.add('bg-rose-500/10', 'border-rose-500/20');
+        } else {
+            icon.className = 'fa-solid fa-bell text-slate-300';
+            btn.classList.remove('bg-rose-500/10', 'border-rose-500/20');
+            playTestAlert();
+        }
+    }
+
+    // --- Alarm Control Logic ---
+    function triggerActiveAlarm() {
+        document.getElementById('alarm-banner').classList.remove('hidden');
+        if (alarmInterval) clearInterval(alarmInterval);
+        alarmInterval = setInterval(() => {
+            playBeep(987, 0.3); // High pitch alarm warning
+        }, 3000);
+    }
+
+    function acknowledgeAlarm() {
+        document.getElementById('alarm-banner').classList.add('hidden');
+        if (alarmInterval) {
+            clearInterval(alarmInterval);
+            alarmInterval = null;
+        }
+        playBeep(523, 0.1);
+    }
+
+    // --- Tab Switcher Logic ---
+    function switchTab(tabId) {
+        // Hide all tab contents
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        // Show selected content
+        document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+        // Reset all navigation buttons style
+        document.querySelectorAll('aside nav button').forEach(btn => {
+            btn.className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition duration-150 text-left text-slate-400 hover:bg-slate-800 hover:text-slate-100";
+        });
+
+        // Set active button style
+        const activeBtn = document.getElementById(`tab-${tabId}`);
+        if (activeBtn) {
+            activeBtn.className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition duration-150 text-left bg-indigo-600 text-white shadow-lg shadow-indigo-600/10";
+        }
+        playBeep(659, 0.05); // low tap sound for UX feedback
+    }
+
+    // --- Render Device Inventory ---
+    function renderDevices() {
+        const tableBody = document.getElementById('device-table-body');
+        tableBody.innerHTML = '';
+
+        let filtered = devices;
+        if (currentFilter !== 'ALL') {
+            filtered = devices.filter(d => d.type === currentFilter);
+        }
+
+        filtered.forEach(d => {
+            const isOnline = d.status === 'ONLINE';
+            const statusBadge = isOnline 
+                ? `<span class="inline-flex items-center gap-1 text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-semibold">
+                    <span class="h-1 w-1 rounded-full bg-emerald-400"></span> ເປີດໃຊ້ງານ
+                   </span>`
+                : `<span class="inline-flex items-center gap-1 text-[10px] bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded-full font-semibold animate-pulse">
+                    <span class="h-1 w-1 rounded-full bg-rose-400"></span> ປິດໃຊ້ງານ
+                   </span>`;
+
+            const latencyVal = isOnline ? `${d.latency} ms` : 'Disconnected';
+            const latencyColor = isOnline ? (d.latency > 100 ? 'text-amber-400' : 'text-emerald-400') : 'text-rose-400';
+
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-850/50 transition duration-100';
+            tr.innerHTML = `
+                <td class="p-4 font-semibold text-slate-200">${d.name}</td>
+                <td class="p-4 text-xs font-semibold text-slate-400">${d.type}</td>
+                <td class="p-4 font-mono text-[11px]">${d.ip}</td>
+                <td class="p-4 font-mono text-[11px]">${d.mac}</td>
+                <td class="p-4">${statusBadge}</td>
+                <td class="p-4 text-center font-mono ${latencyColor}">${latencyVal}</td>
+                <td class="p-4 text-right">
+                    <div class="flex justify-end space-x-1.5">
+                        <button onclick="pingDirectly('${d.ip}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 hover:text-white transition text-slate-300" title="ທົດສອບ Ping">
+                            <i class="fa-solid fa-terminal text-xs"></i>
+                        </button>
+                        <button onclick="deleteDevice('${d.id}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 hover:text-white transition text-slate-300" title="ລຶບ">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                </td>
+            `;
+            tableBody.appendChild(tr);
+        });
+
+        // Update ratios
+        const total = devices.length;
+        const online = devices.filter(d => d.status === 'ONLINE').length;
+        document.getElementById('kpi-online-ratio').innerText = `${online} / ${total}`;
+        document.getElementById('kpi-online-bar').style.width = `${(online / total) * 100}%`;
+    }
+
+    function filterDevices(type) {
+        currentFilter = type;
+        document.querySelectorAll('#view-devices button').forEach(btn => {
+            if (btn.id && btn.id.startsWith('filter-')) {
+                btn.className = "bg-slate-800 hover:bg-slate-700 text-slate-400 text-[11px] px-3.5 py-1.5 rounded-lg font-semibold transition";
+            }
+        });
+        const activeBtn = document.getElementById(`filter-${type.toLowerCase()}`);
+        if (activeBtn) {
+            activeBtn.className = "bg-indigo-600 text-white text-[11px] px-3.5 py-1.5 rounded-lg font-semibold transition";
+        }
+        renderDevices();
+    }
+
+    function searchDevices() {
+        const query = document.getElementById('device-search-input').value.toLowerCase();
+        const tableBody = document.getElementById('device-table-body');
+        tableBody.innerHTML = '';
+
+        let filtered = devices.filter(d => 
+            d.name.toLowerCase().includes(query) || 
+            d.ip.includes(query) || 
+            d.mac.toLowerCase().includes(query)
+        );
+
+        filtered.forEach(d => {
+            const isOnline = d.status === 'ONLINE';
+            const statusBadge = isOnline 
+                ? `<span class="inline-flex items-center gap-1 text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-semibold">
+                    <span class="h-1 w-1 rounded-full bg-emerald-400"></span> ເປີດໃຊ້ງານ
+                   </span>`
+                : `<span class="inline-flex items-center gap-1 text-[10px] bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded-full font-semibold animate-pulse">
+                    <span class="h-1 w-1 rounded-full bg-rose-400"></span> ປິດໃຊ້ງານ
+                   </span>`;
+
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-850/50 transition duration-100';
+            tr.innerHTML = `
+                <td class="p-4 font-semibold text-slate-200">${d.name}</td>
+                <td class="p-4 text-xs font-semibold text-slate-400">${d.type}</td>
+                <td class="p-4 font-mono text-[11px]">${d.ip}</td>
+                <td class="p-4 font-mono text-[11px]">${d.mac}</td>
+                <td class="p-4">${statusBadge}</td>
+                <td class="p-4 text-center font-mono ${isOnline ? 'text-emerald-400' : 'text-rose-400'}">${isOnline ? `${d.latency} ms` : 'Disconnected'}</td>
+                <td class="p-4 text-right">
+                    <div class="flex justify-end space-x-1.5">
+                        <button onclick="pingDirectly('${d.ip}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 hover:text-white transition text-slate-300">
+                            <i class="fa-solid fa-terminal text-xs"></i>
+                        </button>
+                        <button onclick="deleteDevice('${d.id}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 hover:text-white transition text-slate-300">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                </td>
+            `;
+            tableBody.appendChild(tr);
+        });
+    }
+
+    // --- System Log Handler ---
+    function renderLogs() {
+        const logTable = document.getElementById('recent-logs-table');
+        logTable.innerHTML = '';
+        systemLogs.forEach(l => {
+            let badgeClass = 'bg-slate-800 text-slate-300';
+            if (l.severity === 'WARNING') badgeClass = 'bg-amber-500/10 text-amber-400 border border-amber-500/25';
+            if (l.severity === 'CRITICAL') badgeClass = 'bg-rose-500/10 text-rose-400 border border-rose-500/25';
+            if (l.severity === 'INFO') badgeClass = 'bg-sky-500/10 text-sky-400 border border-sky-500/25';
+
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-850/30';
+            tr.innerHTML = `
+                <td class="p-3 font-mono font-medium text-slate-400">${l.time}</td>
+                <td class="p-3">
+                    <span class="inline-block text-[9px] font-extrabold px-2 py-0.5 rounded-md ${badgeClass}">${l.severity}</span>
+                </td>
+                <td class="p-3 text-slate-200 font-medium">${l.device}</td>
+                <td class="p-3 font-mono text-[11px]">${l.ip}</td>
+                <td class="p-3 text-slate-300">${l.msg}</td>
+            `;
+            logTable.appendChild(tr);
+        });
+    }
+
+    function addSystemLog(severity, device, ip, msg) {
+        const now = new Date();
+        const timeStr = now.toTimeString().split(' ')[0];
+        systemLogs.unshift({ time: timeStr, severity, device, ip, msg });
+        if (systemLogs.length > 50) systemLogs.pop(); // keep log buffer size limited
+        renderLogs();
+    }
+
+    function clearRecentLogs() {
+        systemLogs = [];
+        renderLogs();
+    }
+
+    // --- Device Add/Delete Function ---
+    function openAddDeviceModal() {
+        document.getElementById('add-device-modal').classList.remove('hidden');
+    }
+
+    function closeAddDeviceModal() {
+        document.getElementById('add-device-modal').classList.add('hidden');
+    }
+
+    function submitAddDevice(e) {
+        e.preventDefault();
+        const name = document.getElementById('new-dev-name').value;
+        const type = document.getElementById('new-dev-type').value;
+        const status = document.getElementById('new-dev-status').value;
+        const ip = document.getElementById('new-dev-ip').value;
+        const mac = document.getElementById('new-dev-mac').value;
+
+        const newId = (devices.length + 1).toString();
+        const newDevice = {
+            id: newId,
+            name,
+            type,
+            ip,
+            mac,
+            status,
+            latency: status === 'ONLINE' ? Math.floor(Math.random() * 20) + 2 : 999,
+            lastActive: status === 'ONLINE' ? 'Now' : 'Never'
+        };
+
+        devices.push(newDevice);
+        addSystemLog('INFO', name, ip, `ອຸປະກອນໃຫມ່ໄດ້ຮັບການລົງທະບຽນເຂົ້າໃນລະບົບ.`);
+        renderDevices();
+        closeAddDeviceModal();
+        document.getElementById('add-device-form').reset();
+        playBeep(523, 0.15);
+    }
+
+    function deleteDevice(id) {
+        const found = devices.find(d => d.id === id);
+        if (!found) return;
+        
+        devices = devices.filter(d => d.id !== id);
+        addSystemLog('WARNING', found.name, found.ip, `ອຸປະກອນຖືກລຶບອອກຈາກລະບົບເກັບກຳຂໍ້ມູນ.`);
+        renderDevices();
+        playBeep(220, 0.2); // warn low pitch beep
+    }
+
+    function exportDeviceConfig() {
+        const configData = JSON.stringify(devices, null, 2);
+        const textBlob = new Blob([configData], { type: 'text/plain' });
+        const dummyUrl = URL.createObjectURL(textBlob);
+        
+        const a = document.createElement('a');
+        a.href = dummyUrl;
+        a.download = `cc101_network_config_backup.json`;
+        a.click();
+        addSystemLog('INFO', 'System NOC', 'localhost', 'ໄດ້ສົ່ງອອກໄຟລ໌ Config Backup ຂອງອຸປະກອນທັງໝົດ.');
+        playBeep(659, 0.1);
+    }
+
+    // --- Render VoIP Agent Grid ---
+    function renderVoipPhones() {
+        const container = document.getElementById('agent-phones-container');
+        container.innerHTML = '';
+
+        const phones = devices.filter(d => d.type === 'IPPHONE');
+        phones.forEach(p => {
+            const isOnline = p.status === 'ONLINE';
+            const statusColor = isOnline ? 'border-emerald-500/30 bg-slate-900' : 'border-rose-500/30 bg-rose-950/20';
+            const textStatus = isOnline ? 'ONLINE' : 'OFFLINE';
+            const textStatusColor = isOnline ? 'text-emerald-400' : 'text-rose-400';
+            const phoneClass = isOnline ? 'fa-solid fa-phone text-emerald-400' : 'fa-solid fa-phone-slash text-rose-500';
+
+            const card = document.createElement('div');
+            card.className = `p-4 border ${statusColor} rounded-xl flex items-center justify-between transition-all duration-300`;
+            card.innerHTML = `
+                <div>
+                    <h4 class="text-xs font-bold text-slate-200">${p.name}</h4>
+                    <p class="text-[10px] text-slate-500 font-mono mt-0.5">${p.ip}</p>
+                    <span class="text-[9px] font-bold mt-2 inline-block ${textStatusColor}">${textStatus}</span>
+                </div>
+                <div class="text-lg">
+                    <i class="${phoneClass}"></i>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // --- Node Topology Info Display ---
+    function showNodeDetails(nodeKey) {
+        const box = document.getElementById('topo-detail-box');
+        const title = document.getElementById('topo-title');
+        const content = document.getElementById('topo-content');
+        
+        box.classList.remove('hidden');
+        playBeep(880, 0.05);
+
+        let info = { title: '', body: '' };
+        if (nodeKey === 'edge') {
+            info.title = 'ການເຊື່ອມຕໍ່ ISP Gateway';
+            info.body = `
+                <p><strong>ຜູ້ໃຫ້ບໍລິການ (ISP):</strong> Lao Telecom (LTC)</p>
+                <p><strong>ສາຍດ່ວນ:</strong> 101 Primary SIP Trunk</p>
+                <p><strong>ຄວາມໄວ Bandwidth:</strong> 100/100 Mbps FTTx</p>
+                <p><strong>Sip Gateway:</strong> sip.laotel.com</p>
+            `;
+        } else if (nodeKey === 'firewall') {
+            info.title = 'ລະບົບຄວາມປອດໄພ UTM Firewall';
+            info.body = `
+                <p><strong>ອຸປະກອນ:</strong> CC-Forti UTM Appliance</p>
+                <p><strong>IP Address ພາຍໃນ:</strong> 192.168.101.1</p>
+                <p><strong>ສະຖານະໄພຂົ່ມຂູ່:</strong> ປອດໄພ (0 active threats)</p>
+                <p><strong>ນະໂຍບາຍເວັບໄຊ:</strong> CC-101 Production Strict</p>
+            `;
+        } else if (nodeKey === 'core') {
+            info.title = 'CISCO L3 Core Switch';
+            info.body = `
+                <p><strong>ອຸປະກອນ:</strong> Catalyst 3750 Series L3</p>
+                <p><strong>IP Address:</strong> 192.168.101.2</p>
+                <p><strong>ຕັ້ງຄ່າ VLAN:</strong> VLAN 10 (Voice), VLAN 20 (Data)</p>
+                <p><strong>ພອດທີ່ກຳລັງໃຊ້ງານ:</strong> 22 ຈາກ 24 ພອດ</p>
+            `;
+        } else if (nodeKey === 'pbx') {
+            info.title = 'Asterisk IP PBX Server';
+            info.body = `
+                <p><strong>ລະບົບປະຕິບັດການ:</strong> Asterisk Linux CC-101</p>
+                <p><strong>IP Address:</strong> 192.168.101.10</p>
+                <p><strong>ຈຳນວນ SIP ທີ່ລົງທະບຽນ:</strong> 15 ຕົວແທນ (Agents)</p>
+                <p><strong>ຄູ່ສາຍສູງສຸດ:</strong> 101 ຊ່ອງສັນຍານ</p>
+            `;
+        } else if (nodeKey === 'agentswitch') {
+            info.title = 'PoE Switch ສໍາລັບຫ້ອງ Agent';
+            info.body = `
+                <p><strong>ອຸປະກອນ:</strong> Linksys 24-Port PoE Switch</p>
+                <p><strong>IP Address:</strong> 192.168.101.20</p>
+                <p><strong>ພະລັງງານ PoE ທີ່ໃຊ້:</strong> 64.5 Watts</p>
+            `;
+        } else if (nodeKey === 'agent1') {
+            info.title = 'IP Phone Agent 01';
+            info.body = `
+                <p><strong>IP Address:</strong> 192.168.101.101</p>
+                <p><strong>ເບີພາຍໃນ (Ext):</strong> 101-01</p>
+                <p><strong>ສະຖານະ:</strong> ເປີດໃຊ້ງານ (ONLINE)</p>
+                <p><strong>ຄວາມໜ່ວງ (RTT):</strong> 12ms (ດີຫຼາຍ)</p>
+            `;
+        } else if (nodeKey === 'agent2') {
+            info.title = 'IP Phone Agent 02 (ແຈ້ງເຕືອນ!)';
+            info.body = `
+                <p class="text-rose-400"><strong>ອຸປະກອນຫຼຸດການເຊື່ອມຕໍ່ຈາກ Switch PoE!</strong></p>
+                <p><strong>IP Address ທີ່ຄາດໄວ້:</strong> 192.168.101.103</p>
+                <p><strong>ເບີພາຍໃນ (Ext):</strong> 101-02</p>
+                <p><strong>ສະຖານະ:</strong> ປິດໃຊ້ງານ (Offline ມາແລ້ວ 1 ຊົ່ວໂມງ)</p>
+            `;
+        } else if (nodeKey === 'agent3') {
+            info.title = 'IP Phone Agent 03';
+            info.body = `
+                <p><strong>IP Address:</strong> 192.168.101.104</p>
+                <p><strong>ເບີພາຍໃນ (Ext):</strong> 101-03</p>
+                <p><strong>ສະຖານະ:</strong> ເປີດໃຊ້ງານ (ONLINE)</p>
+            `;
+        }
+
+        title.innerHTML = `<i class="fa-solid fa-microchip text-indigo-400"></i> ${info.title}`;
+        content.innerHTML = info.body;
+    }
+
+    function closeTopoDetail() {
+        document.getElementById('topo-detail-box').classList.add('hidden');
+    }
+
+    // --- Ping Testing Diagnostics ---
+    function pingDirectly(ip) {
+        switchTab('tools');
+        document.getElementById('tool-device-select').value = ip;
+        startPingTest();
+    }
+
+    function startPingTest() {
+        const ip = document.getElementById('tool-device-select').value;
+        const count = parseInt(document.getElementById('tool-ping-count').value) || 4;
+        const consoleEl = document.getElementById('console-output');
+        const btn = document.getElementById('ping-btn');
+
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin"></i> ກຳລັງທົດສອບ Ping...`;
+
+        consoleEl.innerHTML = `NOC-Client# ping ${ip} -c ${count}<br>Sending packets to: ${ip} (64 bytes payload)<br>----------------------------------------<br>`;
+        playBeep(440, 0.1);
+
+        let currentIteration = 0;
+        let successfulPackets = 0;
+        let totalRtt = 0;
+
+        function pingStep() {
+            if (currentIteration < count) {
+                currentIteration++;
+                // Simulate Ping delay & response
+                const targetDevice = devices.find(d => d.ip === ip);
+                const isOnline = targetDevice ? targetDevice.status === 'ONLINE' : (ip === '8.8.8.8');
+                
+                setTimeout(() => {
+                    if (isOnline) {
+                        const simulatedRtt = Math.floor(Math.random() * 15) + (ip === '8.8.8.8' ? 25 : 2);
+                        totalRtt += simulatedRtt;
+                        successfulPackets++;
+                        consoleEl.innerHTML += `<span class="text-emerald-400">Reply from ${ip}: bytes=64 time=${simulatedRtt}ms TTL=64</span><br>`;
+                        playBeep(880, 0.05);
+                    } else {
+                        consoleEl.innerHTML += `<span class="text-rose-500">Request timed out. (Packet Loss)</span><br>`;
+                        playBeep(220, 0.1);
+                    }
+                    consoleEl.scrollTop = consoleEl.scrollHeight;
+                    pingStep();
+                }, 800);
+            } else {
+                // Done. Print statistics
+                const lossRate = ((count - successfulPackets) / count) * 100;
+                const avgRtt = successfulPackets > 0 ? (totalRtt / successfulPackets).toFixed(1) : 0;
+                
+                consoleEl.innerHTML += `<br>--- ${ip} ping statistics ---<br>`;
+                consoleEl.innerHTML += `${count} packets transmitted, ${successfulPackets} received, ${lossRate}% packet loss<br>`;
+                if (successfulPackets > 0) {
+                    consoleEl.innerHTML += `rtt min/avg/max = ${(avgRtt * 0.8).toFixed(1)}/${avgRtt}/${(avgRtt * 1.3).toFixed(1)} ms<br>`;
+                }
+                consoleEl.scrollTop = consoleEl.scrollHeight;
+                
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-play"></i> ເລີ່ມທົດສອບ Ping`;
+                playBeep(523, 0.15);
+            }
+        }
+        pingStep();
+    }
+
+    // --- Realtime Dashboard Charts & Dynamic Updates ---
+    function initDashboardCharts() {
+        const ctx = document.getElementById('bandwidthChart').getContext('2d');
+        
+        const labels = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00', '00:00', '02:00', '04:00', '06:00'];
+        const incomingData = [45, 62, 75, 88, 70, 55, 63, 40, 20, 15, 12, 30];
+        const outgoingData = [25, 40, 52, 60, 48, 38, 44, 28, 12, 8, 5, 15];
+
+        bandwidthChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Incoming (Mbps)',
+                        data: incomingData,
+                        borderColor: '#0284c7',
+                        backgroundColor: 'rgba(2, 132, 199, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'Outgoing (Mbps)',
+                        data: outgoingData,
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(148, 163, 184, 0.05)' },
+                        ticks: { color: '#94a3b8', font: { size: 10 } }
+                    },
+                    y: {
+                        grid: { color: 'rgba(148, 163, 184, 0.05)' },
+                        ticks: { color: '#94a3b8', font: { size: 10 } }
+                    }
+                }
+            }
+        });
+    }
+
+    // --- System Clock Update ---
+    function updateClock() {
+        const now = new Date();
+        const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('current-date').innerText = now.toLocaleDateString('lo-LA', dateOptions);
+        document.getElementById('current-time').innerText = now.toTimeString().split(' ')[0];
+    }
+
+    // --- Live Fluctuating Network Simulator (Making it realistic) ---
+    function simulateLiveTraffic() {
+        setInterval(() => {
+            // Fluctuate active calls
+            const activeCalls = Math.floor(Math.random() * 25) + 20; // fluctuate 20-45
+            document.getElementById('kpi-active-calls').innerHTML = `${activeCalls} <span class="text-xs text-slate-400 font-normal">/ 101 Ch.</span>`;
+            document.getElementById('kpi-calls-bar').style.width = `${(activeCalls / 101) * 100}%`;
+            document.getElementById('voip-session-count').innerText = activeCalls;
+
+            // Fluctuate Latency/Jitter slightly
+            const latency = (Math.random() * 3 + 2).toFixed(0);
+            const jitter = (Math.random() * 0.8 + 0.8).toFixed(1);
+            document.getElementById('kpi-latency').innerHTML = `${latency} ms <span class="text-xs text-slate-400 font-normal">/ ${jitter}ms</span>`;
+            document.getElementById('voip-jitter').innerText = `${jitter} ms`;
+
+            // PBX CPU Load fluctuation
+            const cpu = Math.floor(Math.random() * 15) + 18;
+            document.getElementById('pbx-load').innerText = `${cpu}% CPU`;
+            document.getElementById('pbx-load-bar').style.width = `${cpu}%`;
+
+            // Update chart dynamically
+            if (bandwidthChartInstance) {
+                const datasets = bandwidthChartInstance.data.datasets;
+                // slightly mutate the last value
+                const len = datasets[0].data.length;
+                datasets[0].data[len - 1] = Math.floor(Math.random() * 30) + 25;
+                datasets[1].data[len - 1] = Math.floor(Math.random() * 15) + 12;
+                bandwidthChartInstance.update();
+            }
+        }, 3000);
+    }
+
+    // --- App Initialization ---
+    window.onload = function() {
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        // Render Views content
+        renderDevices();
+        renderLogs();
+        renderVoipPhones();
+        
+        // Init Graph
+        initDashboardCharts();
+
+        // Simulate alive activities
+        simulateLiveTraffic();
+
+        // Trigger alarm banner after 4 seconds to show realistic alert functionality
+        setTimeout(() => {
+            triggerActiveAlarm();
+        }, 4000);
+    };
+</script>
+</body>
+</html>
